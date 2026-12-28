@@ -6,6 +6,21 @@ import kotlin.test.*
 
 class Tests {
 
+    @Test fun panel() {
+        val corners = listOf(0 to 0, 1199 to 0, 1199 to 2669, 0 to 2669)
+        for (r in 0..3) {
+            val (w, h) = if (r % 2 == 0) 1200 to 2670 else 2670 to 1200
+            val p = Panel(1200, 2670, w, h, r)
+            fun touch(x: Int, y: Int) = p.x(x.toFloat(), y.toFloat()) to p.y(x.toFloat(), y.toFloat())
+            assertEquals(corners.drop(r) + corners.take(r), listOf(touch(0, 0), touch(w-1, 0), touch(w-1, h-1), touch(0, h-1)))
+        }
+        val p = Panel(1200, 2670, 1335, 800, 1)
+        assertFalse(p.contains(5f, 99f)); assertTrue(p.contains(0f, 100f)); assertFalse(p.contains(0f, 700f))
+        assertEquals(999, p.x(300f, 200f)); assertEquals(600, p.y(300f, 200f))
+        assertEquals(0, p.x(0f, 810f)); assertEquals(2669, p.y(1400f, 100f))
+        assertEquals(listOf(-1, 0, 0, -1, 3, 3, 2, 1, 0), listOf(-1, 0, 30, 45, 60, 90, 180, 270, 359).map(Panel::posture))
+    }
+
     @Test fun settingsKeepWhatTheyDoNotKnow() { val s = Settings("a=1\nstart.auto=1\n#x=2\nb = c=d \n"); assertEquals("c=d", s["b"]); assertTrue(s.on(Settings.AUTOSTART)); s[Settings.AUTOSTART] = "0"; assertEquals("a=1\nb=c=d\n", s.toString()); s["a"] = "x\ny"; assertEquals("xy", s["a"]) }
     @Test fun serial() { val a = Identity.serial(Random(1)); assertEquals(16, a.length); assertFalse(Identity.wrong(Identity.SERIAL, a)); assertNotEquals(a, Identity.serial(Random(2))); assertTrue(Identity.wrong(Identity.SERIAL, "a b")); assertTrue(Identity.wrong("device.name", "x\ny")); assertFalse(Identity.wrong("device.name", "HUAWEI Pura 70 Pro+")) }
     @Test fun parameters() { val g = "const.hds.immersive_material_level = 1\n"; assertEquals("const.hds.immersive_material_level=0\nconst.a=2\n", Identity.first(g, Settings(), listOf("const.a" to "2", "persist.b" to "3"))); assertEquals("", Identity.first(g, Settings("glass=firmware\n"))); assertEquals("", Identity.first("", Settings()))
