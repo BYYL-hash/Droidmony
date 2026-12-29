@@ -552,7 +552,7 @@
     <string name="developer_mode">Developer mode</string>
     <string name="wireless_debugging">Wireless debugging (hdc)</string>
     <string name="wireless_debugging_note">Connect to HarmonyOS with hdc over TCP</string>
-    <string name="wireless_debugging_running">Running at %s</string>
+    <string name="wireless_debugging_running">Running at %1$s</string>
     <string name="wireless_debugging_port">Port</string>
     <string name="wireless_debugging_enabled">Wireless debugging is on</string>
     <string name="wireless_debugging_disabled">Wireless debugging is off</string>

@@ -507,7 +507,7 @@
     <string name="developer_mode">開発者モード</string>
     <string name="wireless_debugging">ワイヤレスデバッグ (hdc)</string>
     <string name="wireless_debugging_note">TCP経由でhdcからコンテナに接続します</string>
-    <string name="wireless_debugging_running">実行中: %s</string>
+    <string name="wireless_debugging_running">実行中: %1$s</string>
     <string name="wireless_debugging_port">ポート</string>
     <string name="wireless_debugging_enabled">ワイヤレスデバッグを有効にしました</string>
     <string name="wireless_debugging_disabled">ワイヤレスデバッグを無効にしました</string>

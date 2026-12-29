@@ -509,7 +509,7 @@
     <string name="developer_mode">开发者模式</string>
     <string name="wireless_debugging">无线调试 (hdc)</string>
     <string name="wireless_debugging_note">通过 TCP 使用 hdc 连接容器</string>
-    <string name="wireless_debugging_running">运行中：%s</string>
+    <string name="wireless_debugging_running">运行中：%1$s</string>
     <string name="wireless_debugging_port">端口</string>
     <string name="wireless_debugging_enabled">已开启无线调试</string>
     <string name="wireless_debugging_disabled">已关闭无线调试</string>

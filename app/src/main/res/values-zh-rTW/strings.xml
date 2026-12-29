@@ -485,7 +485,7 @@
     <string name="developer_mode">開發人員模式</string>
     <string name="wireless_debugging">無線偵錯 (hdc)</string>
     <string name="wireless_debugging_note">透過 TCP 使用 hdc 連線容器</string>
-    <string name="wireless_debugging_running">執行中：%s</string>
+    <string name="wireless_debugging_running">執行中：%1$s</string>
     <string name="wireless_debugging_port">連接埠</string>
     <string name="wireless_debugging_enabled">已開啟無線偵錯</string>
     <string name="wireless_debugging_disabled">已關閉無線偵錯</string>

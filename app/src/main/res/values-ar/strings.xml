@@ -510,7 +510,7 @@
     <string name="developer_mode">وضع المطوّر</string>
     <string name="wireless_debugging">التصحيح اللاسلكي (hdc)</string>
     <string name="wireless_debugging_note">الاتصال بالحاوية عبر hdc باستخدام TCP</string>
-    <string name="wireless_debugging_running">قيد التشغيل: %s</string>
+    <string name="wireless_debugging_running">قيد التشغيل: %1$s</string>
     <string name="wireless_debugging_port">المنفذ</string>
     <string name="wireless_debugging_enabled">تم تفعيل التصحيح اللاسلكي</string>
     <string name="wireless_debugging_disabled">تم إيقاف التصحيح اللاسلكي</string>
