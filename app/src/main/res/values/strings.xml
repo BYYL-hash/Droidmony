@@ -396,6 +396,10 @@
     <string name="uninstall_apps">Uninstall</string>
     <string name="refresh">Refresh</string>
     <string name="install_hap_apps">Install HAP</string>
+    <string name="download_url">Download from URL</string>
+    <string name="app_download_url">HAP/HSP/APP download URL</string>
+    <string name="download_and_install">Download and install</string>
+    <string name="download_app">Download package</string>
     <string name="harmonyos_is_not_running">HarmonyOS is not running</string>
     <string name="its_own_bundle_manager_installs">Its own bundle manager installs the apps, so it has to run.</string>
     <string name="no_list">No list</string>
@@ -517,7 +521,7 @@
     <string name="make_a_new_serial_number">Make a new serial number</string>
     <string name="new_imei">New IMEI?</string>
     <string name="both_imei_are_replaced">HarmonyOS gets two new random IMEIs and MEIDs. Apps may take this for another device. The phone\'s own IMEI does not change.</string>
-    <string name="make_new_imei">Make a new IMEI</string>
+    <string name="make_new_imei">Make new IMEI</string>
     <string name="display">Display</string>
     <string name="size_of_the_desktop">Size of the desktop</string>
     <string name="large_text">Large text</string>
@@ -616,7 +620,7 @@
     <string name="license_droidmony">Droidmony is open source software, released under the GNU Affero General Public License v3.0. You may use, change and share it under the terms of that license. It comes without any warranty.</string>
     <string name="licenses_inside_the_app">Inside the app</string>
     <string name="license_mesa">Turnip, PanVK, zink, EGL and OpenGL ES: the drivers for the GPU. Changed for Droidmony</string>
-    <string name="license_panvk_kbase">Patches with which Mesa\'s PanVK works on the kernel driver that phones with a Mali GPU have</string>
+    <string name="license_panvk_kbase">Patches with which Mesa's PanVK works on the kernel driver that phones with a Mali GPU have</string>
     <string name="license_openharmony_huks">The key store. Changed for Droidmony</string>
     <string name="license_openharmony_drivers_peripheral">PIN and user authentication. Changed for Droidmony</string>
     <string name="license_openharmony_drivers_interface">How HarmonyOS calls its drivers, with the headers of the audio driver</string>
