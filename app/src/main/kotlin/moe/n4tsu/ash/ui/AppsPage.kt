@@ -16,13 +16,26 @@ import droidmony.State
 import kotlinx.coroutines.*
 
 @Composable fun AppsPage(d: Device, back: () -> Unit) { val l = LocalLive.current; val c = LocalContext.current; val scope = rememberCoroutineScope(); val up = l.answers(d.id); var apps by remember { mutableStateOf<List<Installer.App>?>(null) }; var wrong by remember { mutableStateOf("") }; var again by remember { mutableIntStateOf(0) }; var find by remember { mutableStateOf("") }; var all by remember { mutableStateOf(false) }
-    val done = Installer.jobs.count { it.device == d.id && it.done }; var say by remember { mutableStateOf<String?>(null) }; var gone by remember { mutableStateOf<String?>(null) }; val bar = remember { SnackbarHostState() }
+    val done = Installer.jobs.count { it.device == d.id && it.done }; var say by remember { mutableStateOf<String?>(null) }; var gone by remember { mutableStateOf<String?>(null) }; var urlDialog by remember { mutableStateOf(false) }; var urlText by remember { mutableStateOf("") }; var downloading by remember { mutableStateOf(false) }; val bar = remember { SnackbarHostState() }
     LaunchedEffect(up, again, done) { if (up) { val r = withContext(Dispatchers.IO) { Installer.apps(c, d.id) }; apps = r.first; wrong = r.second } else apps = null }; LaunchedEffect(say) { say?.let { bar.showSnackbar(it); say = null } }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { if (it.isNotEmpty()) Installer.hap(c, d.id, it, l.say, resign = !d.conf.on(Settings.KEEP_SIG)) }
     val pickCa = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) scope.launch { say = try { val dn = withContext(Dispatchers.IO) { Installer.importCa(c, uri) }; l.t(R.string.ca_imported_restart, dn.take(80)) } catch (e: Exception) { e.message ?: "$e" } } }
     gone?.let { b -> Sure(t(R.string.uninstall), b, t(R.string.uninstall_apps), true, { gone = null }) { scope.launch { say = withContext(Dispatchers.IO) { Installer.uninstall(c, d.id, b) }.lines().lastOrNull(); again++ } } }
+    if (urlDialog) AlertDialog(
+        onDismissRequest = { if (!downloading) urlDialog = false },
+        title = { Text(t(R.string.download_url)) },
+        text = { OutlinedTextField(urlText, { urlText = it }, Modifier.fillMaxWidth(), label = { Text(t(R.string.app_download_url)) }, placeholder = { Text("https://example.com/app.hap") }, singleLine = true, enabled = !downloading) },
+        confirmButton = { TextButton(enabled = !downloading && urlText.trim().startsWith("http"), onClick = {
+            val url = urlText.trim(); downloading = true; urlDialog = false
+            scope.launch { val result = withContext(Dispatchers.IO) { runCatching { Installer.downloadAndInstall(c, d.id, url, l.say, resign = !d.conf.on(Settings.KEEP_SIG)) } }; downloading = false; result.onFailure { say = it.message ?: it.toString() } }
+        }) { Text(t(R.string.download_and_install)) } },
+        dismissButton = { TextButton(enabled = !downloading, onClick = { urlDialog = false }) { Text(t(R.string.cancel)) } }
+    )
     Page(t(R.string.apps), back, d.name, actions = { if (up) IconButton({ apps = null; again++ }, shapes = IconButtonDefaults.shapes()) { Sign(R.drawable.ic_refresh, t(R.string.refresh)) } }, bottom = { SnackbarHost(bar, Modifier.navigationBarsPadding()) },
-        fab = { if (up) ExtendedFloatingActionButton({ Text(t(R.string.install_hap_apps)) }, { Sign(R.drawable.ic_upload_file, t(R.string.install_hap_apps)) }, { pick.launch(arrayOf("*/*")) }) }) { p -> Column(p) {
+        fab = { if (up) Column(horizontal = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            ExtendedFloatingActionButton({ urlDialog = true }, { Sign(R.drawable.ic_download, t(R.string.download_url)) }, { Text(t(R.string.download_url)) })
+            ExtendedFloatingActionButton({ pick.launch(arrayOf("*/*")) }, { Sign(R.drawable.ic_upload_file, t(R.string.install_hap_apps)) }, { Text(t(R.string.install_hap_apps)) })
+        } }) { p -> Column(p) {
         for (j in Installer.jobs.filter { it.device == d.id }) key(System.identityHashCode(j)) { JobCard(j) }
         Group {
             switch(R.drawable.ic_key, t(R.string.keep_original_signature), t(R.string.keep_original_signature_note), d.conf.on(Settings.KEEP_SIG)) { l.set(d.id, Settings.KEEP_SIG, if (it) "1" else "0") }
@@ -35,6 +48,7 @@ import kotlinx.coroutines.*
             val system = { b: String -> b.startsWith("com.ohos.") || b.startsWith("com.huawei.") || b.startsWith("ohos.") }; Choice(listOf(false to t(R.string.added), true to t(R.string.all)), all) { all = it }
             val s = a.filter { (all || !system(it.bundle)) && it.bundle.contains(find.trim(), true) }
             if (s.isEmpty()) Text(t(R.string.none), Modifier.padding(8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Group { for (x in s) row { sh -> SegmentedListItem({ scope.launch { val r = withContext(Dispatchers.IO) { Installer.open(c, d.id, x.bundle) }; if ("successfully" in r) l.show(d.id) else say = r.take(200) } }, sh, colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceBright), leadingContent = { Sign(R.drawable.ic_apps) }, trailingContent = { IconButton({ gone = x.bundle }, shapes = IconButtonDefaults.shapes()) { Sign(R.drawable.ic_delete, t(R.string.uninstall_apps)) } }) { Text(x.bundle) } } } }
+            Group { for (x in s) row { sh -> SegmentedListItem({ scope.launch { val r = withContext(Dispatchers.IO) { Installer.open(c, d.id, x.bundle) }; if ("successfully" in r) l.show(d.id) else say = r.take(200) } }, sh, colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceBright), leadingContent = { Sign(R.drawable.ic_apps) }, trailingContent = { IconButton({ gone = x.bundle }, shapes = IconButtonDefaults.shapes()) { Sign(R.drawable.ic_delete, t(R.string.uninstall_apps)) } }) { Text(x.bundle) } } }
+        }
         Text(t(R.string.packages_without_a_signature_work), Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant); Spacer(Modifier.height(72.dp))
     } } }
