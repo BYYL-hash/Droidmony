@@ -506,6 +506,9 @@
     <string name="not_possible_here">Not possible here</string>
     <string name="n_6_to_32_capitals_and">6 to 32 capitals and digits</string>
     <string name="make_a_new_serial_number">Make a new serial number</string>
+    <string name="new_imei">New IMEI?</string>
+    <string name="both_imei_are_replaced">HarmonyOS gets two new random IMEIs and MEIDs. Apps may take this for another device. The phone\'s own IMEI does not change.</string>
+    <string name="make_new_imei">Make a new IMEI</string>
     <string name="display">Display</string>
     <string name="size_of_the_desktop">Size of the desktop</string>
     <string name="large_text">Large text</string>

@@ -464,6 +464,9 @@
     <string name="not_possible_here">包含不可用的字符，或内容过长</string>
     <string name="n_6_to_32_capitals_and">6～32个大写字母或数字</string>
     <string name="make_a_new_serial_number">重新生成序列号</string>
+    <string name="new_imei">要重新生成IMEI吗？</string>
+    <string name="both_imei_are_replaced">HarmonyOS的两个IMEI和MEID会换成新的随机号码。应用可能会将其视为另一台设备。手机本身的IMEI不会改变。</string>
+    <string name="make_new_imei">重新生成IMEI</string>
     <string name="display">显示</string>
     <string name="size_of_the_desktop">桌面空间</string>
     <string name="large_text">大字体</string>
