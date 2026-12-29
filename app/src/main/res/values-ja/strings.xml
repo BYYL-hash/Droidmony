@@ -464,6 +464,9 @@
     <string name="not_possible_here">使えない文字があるか、長すぎます</string>
     <string name="n_6_to_32_capitals_and">英大文字と数字で6〜32文字</string>
     <string name="make_a_new_serial_number">シリアル番号を作り直す</string>
+    <string name="new_imei">IMEIを作り直しますか？</string>
+    <string name="both_imei_are_replaced">HarmonyOSの2つのIMEIとMEIDを、ランダムな番号に置き換えます。アプリからは別の機種に見えることがあります。スマホ本体のIMEIは変わりません。</string>
+    <string name="make_new_imei">IMEIを作り直す</string>
     <string name="display">画面</string>
     <string name="size_of_the_desktop">デスクトップの広さ</string>
     <string name="large_text">文字を大きく</string>

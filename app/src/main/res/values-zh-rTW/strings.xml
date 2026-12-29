@@ -442,6 +442,9 @@
     <string name="not_possible_here">包含不允許的字元，或內容過長</string>
     <string name="n_6_to_32_capitals_and">6～32 個大寫英文字母或數字</string>
     <string name="make_a_new_serial_number">重新產生序號</string>
+    <string name="new_imei">要重新產生 IMEI 嗎？</string>
+    <string name="both_imei_are_replaced">HarmonyOS 的兩個 IMEI 和 MEID 會換成新的隨機號碼。應用程式可能會將它視為另一台裝置。手機本身的 IMEI 不會改變。</string>
+    <string name="make_new_imei">重新產生 IMEI</string>
     <string name="display">顯示</string>
     <string name="size_of_the_desktop">桌面空間</string>
     <string name="large_text">大字體</string>

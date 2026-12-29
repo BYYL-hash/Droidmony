@@ -46,6 +46,13 @@ class Tests {
         val g = of { driver("TU: warning: clock\nTU: error: tu_device.cc:1709: device (chip_id = 44030000, gpu_id = 6830) is unsupported (VK_ERROR_INCOMPATIBLE_DRIVER)\n") }!!; assertEquals(Fault.Kind.GPU, g.kind); assertTrue("44030000" in g.lines[0]); assertNull(of { without("x") }); assertEquals(Fault.Kind.GPU, of { feed(begins("render_service")); feed(""); without("x") }!!.kind)
         assertEquals("code 127", of { over(127, false, listOf("msh: bad root")) }!!.how); assertEquals(Fault.Kind.KILLED, of { over(137, false, emptyList()) }!!.kind); assertNull(of { over(1, true, emptyList()) }); assertEquals(Fault.Kind.CRASH, of { feed(ends("foundation", "signal : 6")); over(1, true, emptyList()) }!!.kind) }
     @Test fun serial() { val a = Identity.serial(Random(1)); assertEquals(16, a.length); assertFalse(Identity.wrong(Identity.SERIAL, a)); assertNotEquals(a, Identity.serial(Random(2))); assertTrue(Identity.wrong(Identity.SERIAL, "a b")); assertTrue(Identity.wrong("device.name", "x\ny")); assertFalse(Identity.wrong("device.name", "HUAWEI Pura 70 Pro+")) }
+    @Test fun modem() {
+        val s = Settings("device.serial=DRMYTEST00000001\n"); assertEquals("baseband=x\nimei0=861622538260554\nmeid0=A0000061A3E941\nimei1=863524070247833\nmeid1=A0000061A3EE12\n", Identity.modem(s, "x"))
+        val old = Identity.imei(s, 0); s[Identity.IMEI] = Identity.serial(Random(1)); assertNotEquals(old, Identity.imei(s, 0)); assertEquals("DRMYTEST00000001", s[Identity.SERIAL])
+        for (i in 0 until 200) { s[Identity.IMEI] = Identity.serial(Random(i)); for (k in 0..1) { val n = Identity.imei(s, k); assertTrue(Regex("86[0-9]{13}").matches(n)); assertTrue(Regex("A00000[0-9A-F]{8}").matches(Identity.meid(s, k)))
+            assertEquals(0, n.reversed().withIndex().sumOf { (j, c) -> val v = c.digitToInt() * (1 + j % 2); v / 10 + v % 10 } % 10, n) } }
+        assertEquals("", Fleet.beside(Device("d1", s), "Second")[Identity.IMEI])
+    }
     @Test fun parameters() { val g = "const.hds.immersive_material_level = 1\n"; assertEquals("const.hds.immersive_material_level=0\nconst.a=2\n", Identity.first(g, Settings(), listOf("const.a" to "2", "persist.b" to "3"))); assertEquals("", Identity.first(g, Settings("glass=firmware\n"))); assertEquals("", Identity.first("", Settings()))
         assertEquals("const.product.name=My Phone\nconst.product.marketname=My Phone\nconst.product.model=ABC-1\n", Identity.first("", Settings("device.name=My Phone\ndevice.model=ABC-1\n"))) }
     @Test fun variant() { val all = mapOf("B-AL80" to "const.product.name=HUAWEI X+\n", "B-AL00" to "a=b\n", "B-AL10" to "const.product.name=HUAWEI X+\n"); fun of(t: String) = Identity.variant(all, Settings(t))
