@@ -129,6 +129,81 @@ object Installer {
     // ---- apps ----
     fun name(c: Context, u: Uri): String = try { c.contentResolver.query(u, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } } catch (e: Exception) { null } ?: u.lastPathSegment ?: "app.hap"
 
+    /** Downloads a direct HAP/HSP/APP URL and installs it through the existing bundle-manager flow. */
+    fun downloadAndInstall(c: Context, id: String, url: String, say: Say, resign: Boolean = false): Job {
+        val cleanUrl = url.trim()
+        val fileName = cleanUrl.substringBefore('?').substringAfterLast('/').ifBlank { "droidmony-app-${System.currentTimeMillis()}.hap" }
+        val dir = File(c.cacheDir, "droidmony-download-${System.currentTimeMillis().toString(36)}")
+        val j = Job(fileName, id, listOf(say(R.string.download_app), say(R.string.check_the_signature), say(R.string.harmonyos_installs), say(R.string.tidy_up)), listOf(1f, 35f, 55f, 9f))
+        return go(j, { if (dir.exists()) wipe(dir) }) {
+            at(0, fileName)
+            if (!Store.running().containsKey(id)) throw IOException(say(R.string.start_harmonyos_first))
+            if (!dir.mkdirs()) throw IOException("Cannot create download directory: $dir")
+            val target = File(dir, fileName)
+            var connection: java.net.HttpURLConnection? = null
+            try {
+                var current = java.net.URL(cleanUrl)
+                var redirects = 0
+                var total = -1L
+                var downloaded = 0L
+                while (true) {
+                    if (stop) throw Stopped()
+                    connection = (current.openConnection() as java.net.HttpURLConnection).apply {
+                        connectTimeout = 20_000
+                        readTimeout = 60_000
+                        instanceFollowRedirects = false
+                        setRequestProperty("User-Agent", "Droidmony-AppInstaller/1.0")
+                    }
+                    val code = connection.responseCode
+                    if (code in 300..399) {
+                        val location = connection.getHeaderField("Location") ?: throw IOException("Download URL has no redirect target")
+                        connection.disconnect(); connection = null
+                        if (++redirects > 10) throw IOException("Too many redirects")
+                        current = java.net.URL(current, location)
+                        continue
+                    }
+                    if (code != java.net.HttpURLConnection.HTTP_OK) throw IOException("HTTP $code: ${connection.responseMessage}")
+                    val length = connection.contentLengthLong
+                    if (length >= 0) total = length
+                    connection.inputStream.use { input ->
+                        target.outputStream().use { output ->
+                            val buffer = ByteArray(64 * 1024)
+                            var lastUi = System.nanoTime()
+                            while (true) {
+                                if (stop) throw Stopped()
+                                val n = input.read(buffer)
+                                if (n < 0) break
+                                output.write(buffer, 0, n)
+                                downloaded += n
+                                val now = System.nanoTime()
+                                if (now - lastUi > 250_000_000L) {
+                                    lastUi = now
+                                    on(if (total > 0) (downloaded.toFloat() / total).coerceIn(0f, .99f) else null, if (total > 0) "${Meter.size(downloaded)} / ${Meter.size(total)}" else Meter.size(downloaded))
+                                }
+                            }
+                        }
+                    }
+                    break
+                }
+                if (!target.isFile || target.length() == 0L) throw IOException("Downloaded file is empty")
+                val lower = target.name.lowercase()
+                if (!lower.endsWith(".hap") && !lower.endsWith(".hsp") && !lower.endsWith(".app")) log("File extension is not HAP/HSP/APP; trying package parsing anyway")
+                val uri = androidx.core.content.FileProvider.getUriForFile(c, "${c.packageName}.fileprovider", target)
+                at(1)
+                val installJob = hap(c, id, listOf(uri), say, resign = resign)
+                while (installJob.running) {
+                    if (stop) { installJob.stop = true; throw Stopped() }
+                    Thread.sleep(200)
+                }
+                installJob.error?.let { throw IOException(it) }
+                at(3)
+            } finally {
+                connection?.disconnect()
+                if (dir.exists()) wipe(dir)
+            }
+        }
+    }
+
     /** HAP and HSP files, or an .app package, which is a zip of them. Installed by HarmonyOS' own bundle manager. Signed packages keep their original signature unless `resign` is explicitly enabled; unsigned ones are signed here. */
     fun hap(c: Context, id: String, files: List<Uri>, say: Say, resign: Boolean = false): Job {
         val names = files.map { name(c, it) }; val dir = File(Store.root(c, id), "data/local/tmp/droidmony-" + System.currentTimeMillis().toString(36))
@@ -228,7 +303,7 @@ object Installer {
             if (all.isNotEmpty() && !eye.may(Store.conf(c, id)[Settings.NAME].ifEmpty { id })) return NOT_NOW
             all.forEachIndexed { k, x -> val dir = Store.folder(c, x); val name = Store.conf(c, x)[Settings.NAME].ifEmpty { x }; if (free(c) < 200L shl 20) throw IOException("No space left")
                 Upgrade.run(Upgrade.Box(dir, conf[Settings.KIND], Store.confFile(c, x)), File(c.filesDir, "devices/$x.backup"), app, parts(c), System.currentTimeMillis(), ear = { p, n, of -> eye.see(name, p, n, of, (k + p.whole(n, of)) / all.size) }) { archive(c) }; android.util.Log.i("msh", "$x upgraded") }
-        } catch (e: Upgrade.Newer) { val a = e.app.substringBefore(' '); val b = app.substringBefore(' ')
+        } catch (e: Upgrade.Newer) { val a = e.app.substringBefore(' '); val b = e.app.substringBefore(' ')
             return Refusal(say(R.string.droidmony_needs_an_update), say(R.string.this_container_was_used_with, a, b), null, null, false)
         } catch (e: Exception) { android.util.Log.w("msh", "upgrade", e); val m = e.message ?: "$e"
             return Refusal(say(R.string.the_container_could_not_be), say(R.string.harmonyos_was_not_started_its), cause(m, say), plain(c, m), true) }
@@ -238,6 +313,6 @@ object Installer {
     class App(val bundle: String)
     fun apps(c: Context, id: String): Pair<List<App>, String> { val a = Store.shell(c, id, "bm dump -a", 20); val l = a.text.lines().map { it.trim() }.filter { Regex("[A-Za-z][\\w]*(\\.[\\w-]+)+").matches(it) }.distinct().sorted().map { App(it) }; return l to if (l.isEmpty()) a.text.take(300).ifEmpty { "bm: ${a.code}" } else "" }
     /** Opens an app by the ability its package names as the main one. */
-    fun open(c: Context, id: String, bundle: String): String { val t = Store.shell(c, id, "bm dump -n " + Store.quote(bundle), 15).text; val ab = Regex("\"mainAbility\"\\s*:\\s*\"([^\"]+)\"").findAll(t).map { it.groupValues[1] }.firstOrNull() ?: Regex("\"mainElementName\"\\s*:\\s*\"([^\"]+)\"").findAll(t).map { it.groupValues[1] }.firstOrNull() ?: "EntryAbility"; return Store.shell(c, id, "aa start -b ${Store.quote(bundle)} -a ${Store.quote(ab)}", 15).text }
+    fun open(c: Context, id: String, bundle: String): String { val t = Store.shell(c, id, "bm dump -n " + Store.quote(bundle), 15).text; val ab = Regex("\"mainAbility\"\\s*:\s*\"([^\"]+)\"").findAll(t).map { it.groupValues[1] }.firstOrNull() ?: Regex("\"mainElementName\"\\s*:\s*\"([^\"]+)\"").findAll(t).map { it.groupValues[1] }.firstOrNull() ?: "EntryAbility"; return Store.shell(c, id, "aa start -b ${Store.quote(bundle)} -a ${Store.quote(ab)}", 15).text }
     fun uninstall(c: Context, id: String, bundle: String) = Store.shell(c, id, "bm uninstall -n " + Store.quote(bundle), 60).text
 }
