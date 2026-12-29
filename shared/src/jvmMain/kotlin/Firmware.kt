@@ -164,6 +164,19 @@ object Firmware {
         val hosts = "vendor/etc/init.msh.cfg"; val before = if (sure) null else way(hosts)?.let { if (it.isFile) it.readText() else null }
         ear.at(Upgrade.Part.KEEP, 0, 0); if (sure) for (p in now) if (p !in was) away(p, false)
         save(was + now); var n = 0; for (t in tops) mine().use { lay(it, t, root) { p -> if (p in now) ear.at(Upgrade.Part.FILES, minOf(++n, now.size), now.size); way(p) } }; ear.at(Upgrade.Part.LIBRARY, 0, 0)
+        // Only the window managers' motion plugin. Other clients still get the firmware's motion agent.
+        val sdk = "system/lib64/platformsdk"; val rotation = "$sdk/libmsh_rotation.z.so"
+        if (kind == "phone" && rotation in now) {
+            val from = "/$sdk/libmotion_agent.z.so\u0000"; val to = "/$rotation\u0000".toByteArray()
+            check(from.length == to.size)
+            for (p in listOf("$sdk/libscreen_session_manager.z.so", "$sdk/libscene_session_manager.z.so", "system/lib64/libdms.z.so")) {
+                val f = way(p)?.takeIf { it.isFile } ?: continue
+                val o = File(aside, p); val b = (if (o.isFile) o else f).readBytes()
+                val at = String(b, Charsets.ISO_8859_1).indexOf(from); if (at < 0) continue
+                away(p, true); now += p; if (p !in was) save(now + was)
+                to.copyInto(b, at); put(f, f.canExecute()) { it.write(b) }
+            }
+        }
         for (p in was - now) { val o = File(aside, p); val f = way(p) ?: continue; if (there(o)) java.nio.file.Files.move(o.toPath(), f.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING) else if (there(File(root, p)) && f.path.startsWith(root.path + "/")) f.delete() }
 
         /** Changes a file of the firmware, from its own text. */

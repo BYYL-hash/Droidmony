@@ -34,6 +34,21 @@ class UpgradeTest {
         val x = Record.read(c); assertEquals("1.1", x[Record.APP]); assertFalse(Upgrade.due(x, "new")); val e = Record.events(x).single(); assertEquals("1.0", e.from); assertEquals("1.1", e.to); assertEquals(7, e.at)
         assertTrue(Upgrade.run(box, null, "1.2", "old", 8, mine = old)); assertEquals("off", r.text("system/etc/init/a.cfg")); assertEquals("firmware b", r.text("system/etc/init/b.cfg")); assertNull(r.text("vendor/etc/more")); assertEquals(2, Record.events(Record.read(c)).size) }
 
+    @Test fun rotationPlugin() {
+        val sdk = "system/lib64/platformsdk"; val agent = "$sdk/libmotion_agent.z.so"; val driver = "$sdk/libmsh_rotation.z.so"
+        val manager = "$sdk/libscreen_session_manager.z.so"; val original = "before\u0000/$agent\u0000after"
+        val withRotation = archive("rotation", files = arrayOf("phone/$driver" to "motion"))
+        for (kind in listOf("phone", "pc")) {
+            val c = firmware(kind); c.put("root/$agent", "other sensors"); c.put("root/$manager", original)
+            Firmware.adjust(c, kind, old)
+            Firmware.overlay(c, kind, null, false, mine = withRotation)
+            assertEquals("other sensors", c.text("root/$agent"))
+            assertEquals(if (kind == "phone") original.replace(agent, driver) else original, c.text("root/$manager"))
+            Firmware.overlay(c, kind, null, false, mine = old)
+            assertEquals(original, c.text("root/$manager")); assertNull(c.text("root/$driver"))
+        }
+    }
+
     /** Broken off after any number of bytes of the archive, the next start gets it right. */
     @Test fun brokenOff() { val all = new().use { it.readBytes() }; for (pass in 1..4) for (n in listOf(600, 3000, 5000, 7000, 9000, 12000)) { val c = firmware("x$pass-$n"); Firmware.adjust(c, "phone", old); born(c, "old"); val box = Upgrade.Box(c, "phone", conf("x")); var k = 0
         val cut = { if (++k == pass) object : InputStream() { var at = 0; override fun read(): Int = if (at >= n) throw IOException("no space") else if (at >= all.size) -1 else all[at++].toInt() and 255 } else ByteArrayInputStream(all) }
