@@ -11,10 +11,20 @@ int main(){
   for(int r=0;r<4;r++){
     int w=r&1?2672:1200,h=r&1?1200:2672;
     v.fit(1200,2672,w,h,r);
-    assert(v.transform==transform[r]);
+    assert(v.turned(0)==transform[r]);
     check(v.place(panel),{0,0,w,h});
     check(v.place(part),expected[r]);
   }
+  // a page on its side on an upright surface is turned by Android; on a surface turned the same way it needs no turn
+  v.fit(1200,2672,1200,2672,0);
+  assert(v.turned(1)==4&&v.turned(2)==3&&v.turned(3)==7);
+  v.fit(1200,2672,2672,1200,1);
+  assert(v.turned(1)==0);
+  v.fit(1200,2672,2672,1200,3);
+  assert(v.turned(3)==0);
+  // the left upper corner of a turned picture was the left lower one, the right lower one or the right upper one
+  const float corner[][2]={{0,0},{0,1},{1,1},{1,0}};
+  for(int q=0;q<4;q++){ float x=0,y=0; unturn(q,x,y); assert(x==corner[q][0]&&y==corner[q][1]); }
   v.fit(1200,2672,1336,801,1);
   check(v.place(panel),{0,101,1336,701});
   check(v.place(part),{10,646,110,696});
