@@ -52,8 +52,9 @@ object Computer {
     private fun answer(c: Context, id: String, ask: File) { val r = try { sign(c, id, Store.read(ask).lines()); "ok" } catch (e: Exception) { android.util.Log.w("msh", "hdc", e); (e.message ?: "$e").lines().first() }
         try { val t = File(ask.path.removeSuffix(".ask") + ".tmp"); t.writeText(r); t.renameTo(File(ask.path.removeSuffix(".ask") + ".done")) } catch (e: IOException) { android.util.Log.w("msh", "hdc", e) } }
 
+    /** `words`: what bm was called with. DevEco Studio names its folder without the first stroke (data/local/tmp/...). */
     private fun sign(c: Context, id: String, words: List<String>) { val say = Store.say(c); val root = Store.root(c, id); val home = File(root, TMP).canonicalFile
-        val files = words.filter { it.startsWith(TMP) }.map { File(root, it).canonicalFile }.filter { it.startsWith(home) && it != home }.flatMap { if (it.isDirectory) it.listFiles()!!.toList() else listOf(it) }.filter { it.isFile && (it.name.endsWith(".hap", true) || it.name.endsWith(".hsp", true)) }.sortedBy { it.name }
+        val files = words.map { "/" + it.trimStart('/') }.filter { it.startsWith(TMP) }.map { File(root, it).canonicalFile }.filter { it.startsWith(home) && it != home }.flatMap { if (it.isDirectory) it.listFiles()!!.toList() else listOf(it) }.filter { it.isFile && (it.name.endsWith(".hap", true) || it.name.endsWith(".hsp", true)) }.sortedBy { it.name }
         if (files.isEmpty()) throw IOException(say(R.string.no_hap_inside)); if (Store.conf(c, id).on(Settings.KEEP_SIG) && files.all { Signer.signed(it) }) throw IOException(say(R.string.original_signature_kept_failed))
         val udid = Regex("[0-9A-Fa-f]{64}").find(Store.shell(c, id, "bm get -u").text)?.value ?: throw IOException("bm get -u"); Installer.sign(c, id, files, udid) }
 }
